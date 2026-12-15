@@ -130,6 +130,16 @@ export const TOOLTIPS = {
   // Model
   "model.canvas":
     "The Rayfin data model as an entity diagram of tables and relationships; use search and the mode toggle to trace joins. It shows the schema, not live row counts.",
+
+  // Forecasts
+  "forecasts.summary":
+    "Thirty day projections per asset and model pair using Holt linear smoothing, with weekly seasonality added at eight or more weeks of history. Pairs with fewer than fourteen days or twenty runs are marked insufficient data.",
+  "forecasts.flags":
+    "Early warnings when projected success drops below the alert floor, falls more than ten percentage points, or cost per run climbs more than twenty five percent. Suggested actions are read only labels.",
+  "forecasts.chart":
+    "Historical daily observations, thirty day point forecast, shaded eighty percent prediction band, and optional past snapshot overlay against actuals. Zero run gap days stay uninterpolated.",
+  "forecasts.accuracy":
+    "Forecast versus actuals error (MAE, MAPE, and eighty percent band coverage) evaluated at seven, fourteen, and thirty day horizons. Tune thresholds and smoothing in Settings.",
 } as const;
 
 export type TooltipKey = keyof typeof TOOLTIPS;

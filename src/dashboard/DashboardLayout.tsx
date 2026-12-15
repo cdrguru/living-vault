@@ -99,6 +99,13 @@ const NAV_ICON: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  "/forecasts": (
+    <path
+      d="M4 18h16M5 14l4-4 4 2 6-7M15 5h4v4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
   "/cost": (
     <path
       d="M12 3v18M16 6.5a4 4 0 00-4-2.5h-1.5a3 3 0 000 6h3a3 3 0 010 6H10A4 4 0 016 13"

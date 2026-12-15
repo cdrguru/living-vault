@@ -4,13 +4,17 @@ import {
   PREF_KEYS,
   getDefaultFilters,
   getDefaultRange,
+  getForecastSettings,
   getSidebarStartsCollapsed,
   getTheme,
+  resetForecastSettings,
   setDefaultFilters,
   setDefaultRange,
+  setForecastSettings,
   setSidebarStartsCollapsed,
   setTheme,
 } from "./preferences";
+import { DEFAULT_FORECAST_SETTINGS } from "@/data/forecast/types";
 import { defaultFilters } from "@/dashboard/filters";
 
 describe("preferences", () => {
@@ -63,5 +67,21 @@ describe("preferences", () => {
     expect(getSidebarStartsCollapsed()).toBe(false);
     setSidebarStartsCollapsed(true);
     expect(getSidebarStartsCollapsed()).toBe(true);
+  });
+
+  it("round-trips, clamps, and resets forecast settings", () => {
+    expect(getForecastSettings()).toEqual(DEFAULT_FORECAST_SETTINGS);
+    setForecastSettings({
+      ...DEFAULT_FORECAST_SETTINGS,
+      successRateThreshold: 0.85,
+      costRiseThreshold: 0.3,
+      alphaOverride: 0.4,
+    });
+    const loaded = getForecastSettings();
+    expect(loaded.successRateThreshold).toBe(0.85);
+    expect(loaded.costRiseThreshold).toBe(0.3);
+    expect(loaded.alphaOverride).toBe(0.4);
+    expect(resetForecastSettings()).toEqual(DEFAULT_FORECAST_SETTINGS);
+    expect(getForecastSettings()).toEqual(DEFAULT_FORECAST_SETTINGS);
   });
 });

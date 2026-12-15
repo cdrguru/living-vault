@@ -45,10 +45,11 @@ describe("showsCatalogFilters", () => {
 });
 
 describe("showsTimeRange", () => {
-  it("hides the time range on settings, submissions, and model", () => {
+  it("hides the time range on settings, submissions, model, and forecasts", () => {
     expect(showsTimeRange("/settings")).toBe(false);
     expect(showsTimeRange("/submissions")).toBe(false);
     expect(showsTimeRange("/model")).toBe(false);
+    expect(showsTimeRange("/forecasts")).toBe(false);
   });
 
   it("shows the time range on data pages that window utilization", () => {

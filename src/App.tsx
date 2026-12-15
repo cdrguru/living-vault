@@ -12,6 +12,7 @@ import { CostPage } from "@/dashboard/pages/CostPage";
 import { CoveragePage } from "@/dashboard/pages/CoveragePage";
 import { DependenciesPage } from "@/dashboard/pages/DependenciesPage";
 import { EffectivenessPage } from "@/dashboard/pages/EffectivenessPage";
+import { ForecastsPage } from "@/dashboard/pages/ForecastsPage";
 import { GovernancePage } from "@/dashboard/pages/GovernancePage";
 import { ModelPage } from "@/dashboard/pages/ModelPage";
 import { MonitorPage } from "@/dashboard/pages/MonitorPage";
@@ -114,6 +115,7 @@ function App() {
                         path="effectiveness"
                         element={<EffectivenessPage />}
                       />
+                      <Route path="forecasts" element={<ForecastsPage />} />
                       <Route path="cost" element={<CostPage />} />
                       <Route path="coverage" element={<CoveragePage />} />
                       <Route path="governance" element={<GovernancePage />} />

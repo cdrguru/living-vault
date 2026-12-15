@@ -45,6 +45,7 @@ export type {
   CostBasis,
   CostBasisResult,
 } from "./costBasis";
+export * from "./forecast";
 export type * from "./types";
 
 /**
