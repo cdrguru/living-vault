@@ -1,3 +1,7 @@
+import {
+  DEFAULT_FORECAST_SETTINGS,
+  type ForecastSettings,
+} from "@/data/forecast/types";
 import { defaultFilters, type VaultFilters } from "@/dashboard/filters";
 import type { TimeRangePreset } from "@/dashboard/timeRange";
 
@@ -13,12 +17,15 @@ export const PREF_KEYS = {
   defaultRange: "living-vault:default-range",
   defaultFilters: "living-vault:default-filters",
   sidebarCollapsed: "living-vault:sidebar-collapsed",
+  forecastSettings: "living-vault:forecast-settings",
 } as const;
 
 export type ThemePref = "light" | "dark";
 
 /** Fired after setTheme so other mounted theme controls can resync live. */
 export const THEME_EVENT = "lv:pref-theme";
+/** Fired after setForecastSettings so mounted forecast views resync live. */
+export const FORECAST_SETTINGS_EVENT = "lv:pref-forecast-settings";
 
 function read(key: string): string | null {
   try {
@@ -119,4 +126,123 @@ export function getSidebarStartsCollapsed(): boolean {
 
 export function setSidebarStartsCollapsed(collapsed: boolean): void {
   write(PREF_KEYS.sidebarCollapsed, collapsed ? "1" : "0");
+}
+
+function clampNum(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+function clampNullable(
+  value: unknown,
+  min: number,
+  max: number,
+): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Read configurable forecasting thresholds and smoothing settings. */
+export function getForecastSettings(): ForecastSettings {
+  const raw = read(PREF_KEYS.forecastSettings);
+  if (!raw) return { ...DEFAULT_FORECAST_SETTINGS };
+  try {
+    const parsed = JSON.parse(raw) as Partial<ForecastSettings>;
+    return {
+      horizonDays: Math.round(
+        clampNum(parsed.horizonDays, DEFAULT_FORECAST_SETTINGS.horizonDays, 7, 90),
+      ),
+      minHistoryDays: Math.round(
+        clampNum(
+          parsed.minHistoryDays,
+          DEFAULT_FORECAST_SETTINGS.minHistoryDays,
+          7,
+          90,
+        ),
+      ),
+      minTotalRuns: Math.round(
+        clampNum(
+          parsed.minTotalRuns,
+          DEFAULT_FORECAST_SETTINGS.minTotalRuns,
+          5,
+          500,
+        ),
+      ),
+      seasonalMinDays: Math.round(
+        clampNum(
+          parsed.seasonalMinDays,
+          DEFAULT_FORECAST_SETTINGS.seasonalMinDays,
+          28,
+          180,
+        ),
+      ),
+      seasonalPeriod: Math.round(
+        clampNum(
+          parsed.seasonalPeriod,
+          DEFAULT_FORECAST_SETTINGS.seasonalPeriod,
+          7,
+          14,
+        ),
+      ),
+      gridStep: clampNum(
+        parsed.gridStep,
+        DEFAULT_FORECAST_SETTINGS.gridStep,
+        0.01,
+        0.25,
+      ),
+      alphaOverride: clampNullable(parsed.alphaOverride, 0.01, 0.99),
+      betaOverride: clampNullable(parsed.betaOverride, 0, 0.99),
+      gammaOverride: clampNullable(parsed.gammaOverride, 0.01, 0.99),
+      successRateThreshold: clampNum(
+        parsed.successRateThreshold,
+        DEFAULT_FORECAST_SETTINGS.successRateThreshold,
+        0.1,
+        0.99,
+      ),
+      maxSuccessDrop: clampNum(
+        parsed.maxSuccessDrop,
+        DEFAULT_FORECAST_SETTINGS.maxSuccessDrop,
+        0.01,
+        0.5,
+      ),
+      costRiseThreshold: clampNum(
+        parsed.costRiseThreshold,
+        DEFAULT_FORECAST_SETTINGS.costRiseThreshold,
+        0.05,
+        2.0,
+      ),
+    };
+  } catch {
+    return { ...DEFAULT_FORECAST_SETTINGS };
+  }
+}
+
+export function setForecastSettings(next: ForecastSettings): void {
+  write(PREF_KEYS.forecastSettings, JSON.stringify(next));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(FORECAST_SETTINGS_EVENT, { detail: next }),
+    );
+  }
+}
+
+export function resetForecastSettings(): ForecastSettings {
+  const defaults = { ...DEFAULT_FORECAST_SETTINGS };
+  try {
+    globalThis.localStorage?.removeItem(PREF_KEYS.forecastSettings);
+  } catch {
+    /* ignore */
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(FORECAST_SETTINGS_EVENT, { detail: defaults }),
+    );
+  }
+  return defaults;
 }

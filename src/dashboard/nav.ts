@@ -13,6 +13,7 @@ export const NAV: readonly NavItem[] = [
   { path: "/monitor", label: "Monitor" },
   { path: "/catalogue", label: "Catalogue" },
   { path: "/effectiveness", label: "Effectiveness" },
+  { path: "/forecasts", label: "Forecasts" },
   { path: "/cost", label: "Cost" },
   { path: "/coverage", label: "Coverage" },
   { path: "/governance", label: "Governance" },
@@ -58,6 +59,7 @@ export function showsTimeRange(pathname: string): boolean {
   return (
     !pathname.startsWith("/model") &&
     !pathname.startsWith("/settings") &&
-    !pathname.startsWith("/submissions")
+    !pathname.startsWith("/submissions") &&
+    !pathname.startsWith("/forecasts")
   );
 }

@@ -125,6 +125,8 @@ const ANSWERS: Record<string, string> = {
     "The full inventory, sortable and filterable, plus the form to add or edit an asset.",
   "/effectiveness":
     "Which assets pull their weight, ranked so the weakest surface first for fix-or-retire decisions.",
+  "/forecasts":
+    "Thirty-day cost and success-rate forecasts per asset-and-model pair, read-only early-warning flags, and forecast-vs-actuals accuracy.",
   "/cost":
     "Modeled spend, cost per success, and wasted spend, split by type and by health quadrant.",
   "/coverage":

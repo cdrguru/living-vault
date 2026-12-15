@@ -66,6 +66,8 @@ interface VaultContextValue {
   getUnattributedUsage: () => UnattributedUsage[];
   /** Per-harness usage summaries (Claude Code, Codex, ...) from each harness's own local logs. */
   getHarnessUsage: () => HarnessUsage[];
+  /** Full-history per-harness usage (unwindowed), used by forecasting and backtests. */
+  getAllHarnessUsage: () => HarnessUsage[];
   /** Stage a normalized contribution as a pending submission for review. */
   submitProjection: (
     incoming: ProjectionInput,
@@ -184,6 +186,7 @@ export function VaultProvider({
         refreshAfter(source.importTelemetry(rows, meta)),
       getUnattributedUsage: () => source.getUnattributedUsage(),
       getHarnessUsage: () => source.getHarnessUsage(timeRange ?? undefined),
+      getAllHarnessUsage: () => source.getHarnessUsage(),
       submitProjection: (incoming, meta) =>
         source.submitProjection(incoming, meta),
       listSubmissions: (filter) => source.listSubmissions(filter),

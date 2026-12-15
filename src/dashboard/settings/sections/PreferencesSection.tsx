@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { type ForecastSettings } from "@/data/forecast/types";
 import { Panel } from "@/dashboard/components/Panel";
 import { useVault } from "@/dashboard/VaultContext";
 import { defaultFilters, type VaultFilters } from "@/dashboard/filters";
@@ -7,10 +8,13 @@ import type { TimeRangePreset } from "@/dashboard/timeRange";
 import {
   getDefaultFilters,
   getDefaultRange,
+  getForecastSettings,
   getSidebarStartsCollapsed,
   getTheme,
+  resetForecastSettings,
   setDefaultFilters,
   setDefaultRange,
+  setForecastSettings,
   setSidebarStartsCollapsed,
   setTheme,
   type ThemePref,
@@ -18,6 +22,8 @@ import {
 
 const selectClass =
   "rounded-md border border-border-strong bg-surface-raised px-2.5 py-1.5 text-sm text-fg";
+const numberInputClass =
+  "w-24 rounded-md border border-border-strong bg-surface-raised px-2.5 py-1.5 font-mono text-sm tabular-nums text-fg";
 
 const TYPES = ["skill", "subagent", "prompt", "mcp-server", "hook", "command", "workflow"];
 const TIERS = ["stock", "custom", "forked"];
@@ -76,6 +82,22 @@ export function PreferencesSection() {
   const [range, setRange] = useState<TimeRangePreset>(() => getDefaultRange());
   const [filters, setLocalFilters] = useState<VaultFilters>(() => getDefaultFilters());
   const [collapsed, setCollapsed] = useState(() => getSidebarStartsCollapsed());
+  const [forecast, setForecastState] = useState<ForecastSettings>(() =>
+    getForecastSettings(),
+  );
+
+  function updateForecast<K extends keyof ForecastSettings>(
+    key: K,
+    value: ForecastSettings[K],
+  ) {
+    const next = { ...forecast, [key]: value };
+    setForecastState(next);
+    setForecastSettings(next);
+  }
+
+  function restoreForecastDefaults() {
+    setForecastState(resetForecastSettings());
+  }
 
   function chooseTheme(next: ThemePref) {
     setTheme(next);
@@ -189,6 +211,171 @@ export function PreferencesSection() {
           >
             Reset to all
           </button>
+        </Field>
+      </Panel>
+
+      <Panel
+        action={
+          <button
+            className="rounded-md border border-border-strong px-2.5 py-1 text-xs text-muted hover:bg-surface-inset hover:text-fg"
+            onClick={restoreForecastDefaults}
+            type="button"
+          >
+            Reset forecast defaults
+          </button>
+        }
+        title="Forecasting & early warnings"
+      >
+        <Field
+          hint="Flag a pair as trending down if its 30-day forecast falls below this success rate."
+          label="Success-rate alert floor (%)"
+        >
+          <input
+            aria-label="Success-rate alert floor (%)"
+            className={numberInputClass}
+            max={99}
+            min={10}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) {
+                updateForecast("successRateThreshold", Math.min(0.99, Math.max(0.1, v / 100)));
+              }
+            }}
+            step={1}
+            type="number"
+            value={Math.round(forecast.successRateThreshold * 100)}
+          />
+        </Field>
+        <Field
+          hint="Flag a pair as trending down if a negative trend projects a drop larger than this many percentage points."
+          label="Max projected 30-day drop (pp)"
+        >
+          <input
+            aria-label="Max projected 30-day drop (pp)"
+            className={numberInputClass}
+            max={50}
+            min={1}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) {
+                updateForecast("maxSuccessDrop", Math.min(0.5, Math.max(0.01, v / 100)));
+              }
+            }}
+            step={1}
+            type="number"
+            value={Math.round(forecast.maxSuccessDrop * 100)}
+          />
+        </Field>
+        <Field
+          hint="Flag cost rising if projected 30-day cost per run climbs more than this percentage."
+          label="Cost-per-run rise alert (%)"
+        >
+          <input
+            aria-label="Cost-per-run rise alert (%)"
+            className={numberInputClass}
+            max={200}
+            min={5}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) {
+                updateForecast("costRiseThreshold", Math.min(2, Math.max(0.05, v / 100)));
+              }
+            }}
+            step={5}
+            type="number"
+            value={Math.round(forecast.costRiseThreshold * 100)}
+          />
+        </Field>
+        <Field
+          hint="Skip pairs with shorter history or fewer total runs and mark them insufficient data."
+          label="Minimum history (days / runs)"
+        >
+          <input
+            aria-label="Minimum history days"
+            className={numberInputClass}
+            max={90}
+            min={7}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) {
+                updateForecast("minHistoryDays", Math.round(Math.min(90, Math.max(7, v))));
+              }
+            }}
+            step={1}
+            type="number"
+            value={forecast.minHistoryDays}
+          />
+          <span className="text-xs text-subtle">days</span>
+          <input
+            aria-label="Minimum total runs"
+            className={numberInputClass}
+            max={500}
+            min={5}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) {
+                updateForecast("minTotalRuns", Math.round(Math.min(500, Math.max(5, v))));
+              }
+            }}
+            step={5}
+            type="number"
+            value={forecast.minTotalRuns}
+          />
+          <span className="text-xs text-subtle">runs</span>
+        </Field>
+        <Field
+          hint="Leave alpha or beta blank to fit automatically by grid search."
+          label="Smoothing parameters (grid step, alpha, beta)"
+        >
+          <select
+            aria-label="Grid search step"
+            className={selectClass}
+            onChange={(e) => updateForecast("gridStep", Number(e.target.value))}
+            value={forecast.gridStep}
+          >
+            <option value={0.05}>Step 0.05</option>
+            <option value={0.1}>Step 0.10</option>
+          </select>
+          <input
+            aria-label="Fixed alpha override"
+            className={numberInputClass}
+            max={0.95}
+            min={0.05}
+            onChange={(e) => {
+              if (e.target.value === "") {
+                updateForecast("alphaOverride", null);
+                return;
+              }
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) {
+                updateForecast("alphaOverride", Math.min(0.99, Math.max(0.01, v)));
+              }
+            }}
+            placeholder="alpha auto"
+            step={0.05}
+            type="number"
+            value={forecast.alphaOverride ?? ""}
+          />
+          <input
+            aria-label="Fixed beta override"
+            className={numberInputClass}
+            max={0.95}
+            min={0}
+            onChange={(e) => {
+              if (e.target.value === "") {
+                updateForecast("betaOverride", null);
+                return;
+              }
+              const v = Number(e.target.value);
+              if (Number.isFinite(v)) {
+                updateForecast("betaOverride", Math.min(0.99, Math.max(0, v)));
+              }
+            }}
+            placeholder="beta auto"
+            step={0.05}
+            type="number"
+            value={forecast.betaOverride ?? ""}
+          />
         </Field>
       </Panel>
     </section>
